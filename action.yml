@@ -1,0 +1,48 @@
+name: Build WinUI + Windows App SDK packaged App
+description: Builds the Windows App with MSBuild
+
+inputs:
+  dotnet-version:
+    description: The .NET SDK version
+    required: true
+  target-name:
+    description: The target project or solution file
+    required: true
+  pfx-cert:
+    description: BASE64 encoded secret key
+    required: false
+  pfx-path:
+    description: The decoded private key file path
+    required: false
+
+runs:
+  using: composite
+  steps:
+    - name: Setup .NET SDK
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: $env:INPUT_DOTNET-VERSION
+
+    - name: Setup MSBuild
+      uses: microsft/setup-msbuild@v3
+
+    - name: Restore the package
+      shell: pwsh
+      run: msbuild $env:INPUT_TARGET-NAME /t:Restore /p:Platform=x64 /p:Configuration=Release
+
+    - name: Decode the pfx
+      if: ${{ env.INPUT_PFX-CERT && env.INPUT_PFX-PATH }}
+      shell: pwsh
+      run: |
+        $pfx_bytes = [Convert]::FromBase64String($env:INPUT_PFX-CERT)
+        [System.IO.File]::WriteAllBytes("$env:INPUT_PFX-PATH", $pfx_bytes)
+
+    - name: Build the packaged App
+      if: ${{ env.INPUT_PFX-PATH }}
+      shell: pwsh
+      run: msbuild $env:INPUT_TARGET-NAME /p:Platform=x64 /p:Configuration=Release /p:UapAppxBuildMode=SideloadOnly /p:AppxBundle=Always /p:GenerateAppxPackageOnBuild=true /p:PackageCertificateKeyFile=$env:INPUT_PFX-PATH
+
+    - name: Build the packaged App
+      if: ${{ !env.INPUT_PFX-PATH }}
+      shell: pwsh
+      run: msbuild $env:INPUT_TARGET-NAME /p:Platform=x64 /p:Configuration=Release /p:UapAppxBuildMode=SideloadOnly /p:AppxBundle=Always /p:GenerateAppxPackageOnBuild=true
