@@ -14,6 +14,9 @@ inputs:
   pfx-path:
     description: The decoded private key file path
     required: false
+  pfx-file:
+    description: The file name of the pfx file
+    required: false
 
 runs:
   using: composite
@@ -38,9 +41,9 @@ runs:
         [System.IO.File]::WriteAllBytes("${{ inputs.pfx-path }}", $pfx_bytes)
 
     - name: Build the packaged App
-      if: ${{ inputs.pfx-path }}
+      if: ${{ inputs.pfx-file }}
       shell: pwsh
-      run: msbuild ${{ inputs.target-name }} /p:Platform=x64 /p:Configuration=Release /p:UapAppxBuildMode=SideloadOnly /p:AppxBundle=Always /p:GenerateAppxPackageOnBuild=true /p:AppxPackageDir="Packages\" /p:PackageCertificateKeyFile="${{ inputs.pfx-path }}"
+      run: msbuild ${{ inputs.target-name }} /p:Platform=x64 /p:Configuration=Release /p:UapAppxBuildMode=SideloadOnly /p:AppxBundle=Always /p:GenerateAppxPackageOnBuild=true /p:AppxPackageDir="Packages\" /p:PackageCertificateKeyFile="${{ inputs.pfx-file }}"
 
     - name: Build the packaged App
       if: ${{ !inputs.pfx-cert || !inputs.pfx-path }}
